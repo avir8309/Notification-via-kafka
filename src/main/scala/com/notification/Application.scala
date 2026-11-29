@@ -17,7 +17,10 @@ import dev.profunktor.redis4cats.Redis
 import dev.profunktor.redis4cats.RedisCommands
 
 import java.util.Properties
+import scala.concurrent.ExecutionContext
 import scala.jdk.CollectionConverters.*
+
+import dev.profunktor.redis4cats.effect.Log.Stdout.given
 
 object Application extends IOApp.Simple:
   private val config = Config.fromEnvironment
@@ -35,7 +38,9 @@ object Application extends IOApp.Simple:
     IO.blocking(admin.describeCluster().nodes().get().asScala.nonEmpty).handleError(_ => false)
 
   private def databaseHealthy(transactor: HikariTransactor[IO]): IO[Boolean] =
-    sql"SELECT 1".query[Int].unique.transact(transactor).as(true).handleError(_ => false)
+    sql"SELECT 1".query[Int].unique.transact(transactor).as(true).handleErrorWith { error =>
+      IO.println(s"PostgreSQL health check failed: ${error.getMessage}").as(false)
+    }
 
   private def redisHealthy(redis: RedisCommands[IO, String, String]): IO[Boolean] =
     redis.ping.as(true).handleError(_ => false)
@@ -66,7 +71,8 @@ object Application extends IOApp.Simple:
       driverClassName = "org.postgresql.Driver",
       url = config.postgresUrl,
       user = config.postgresUser,
-      pass = config.postgresPassword
+      pass = config.postgresPassword,
+      connectEC = ExecutionContext.global
     )
 
   private def resources: Resource[IO, (HikariTransactor[IO], RedisCommands[IO, String, String], AdminClient)] =
@@ -77,7 +83,7 @@ object Application extends IOApp.Simple:
     yield (database, redis, admin)
 
   override def run: IO[Unit] =
-    resources.flatMap { case (database, redis, admin) =>
+    resources.use { case (database, redis, admin) =>
       val routes = Router("/" -> healthRoutes(database, redis, admin)).orNotFound
       EmberServerBuilder.default[IO]
         .withHost(config.httpHost)
@@ -102,7 +108,7 @@ object Config:
     Config(
       httpHost = Host.fromString(sys.env.getOrElse("HTTP_HOST", "0.0.0.0")).get,
       httpPort = Port.fromInt(sys.env.getOrElse("HTTP_PORT", "8080").toInt).get,
-      postgresUrl = sys.env.getOrElse("POSTGRES_URL", "jdbc:postgresql://localhost:5433/notifications"),
+      postgresUrl = sys.env.getOrElse("POSTGRES_URL", "jdbc:postgresql://localhost:55432/notifications"),
       postgresUser = sys.env.getOrElse("POSTGRES_USER", "notifications"),
       postgresPassword = sys.env.getOrElse("POSTGRES_PASSWORD", "notifications"),
       redisUrl = sys.env.getOrElse("REDIS_URL", "redis://localhost:6379"),

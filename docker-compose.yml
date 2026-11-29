@@ -26,7 +26,7 @@ services:
     image: postgres:17-alpine
     container_name: notification-postgres
     ports:
-      - "5433:5432"
+      - "55432:5432"
     environment:
       POSTGRES_DB: notifications
       POSTGRES_USER: notifications

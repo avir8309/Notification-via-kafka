@@ -1,0 +1,7 @@
+[0m[[0m[0mdebug[0m] [0m[0mnot up to date. inChanged = true, force = false[0m
+[0m[[0m[0mdebug[0m] [0m[0mUpdating ProjectRef(uri("file:/C:/Users/Aviral%20Sharma/Notification-via-kafka/project/"), "notification-via-kafka-build")...[0m
+[0m[[0m[0minfo[0m] [0m[0mUpdating notification-via-kafka-build[0m
+[0m[[0m[0minfo[0m] [0m[0mResolved notification-via-kafka-build dependencies[0m
+[0m[[0m[0minfo[0m] [0m[0mFetching artifacts of notification-via-kafka-build[0m
+[0m[[0m[0minfo[0m] [0m[0mFetched artifacts of notification-via-kafka-build[0m
+[0m[[0m[0mdebug[0m] [0m[0mDone updating ProjectRef(uri("file:/C:/Users/Aviral%20Sharma/Notification-via-kafka/project/"), "notification-via-kafka-build")[0m
